@@ -23,6 +23,9 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 def shortcode_from(link):
+    if re.search(r"instagram\.com/share/", link):  # short share link -> follow redirect
+        req = urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0"})
+        link = urllib.request.urlopen(req, timeout=30).geturl()
     m = re.search(r"instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)", link)
     if m:
         return m.group(1)
