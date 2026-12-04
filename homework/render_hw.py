@@ -151,10 +151,43 @@ def graph(kind):
             k+=0.035
         label('CS',T(0.05,v2+(v0-v2)*0.45)[0]-CELL*1.6,T(0,v2+(v0-v2)*0.45)[1],22)
     y=oy+CELL*1.6
+
+def plot(sp):
+    global y
+    Hg=CELL*9; Wg=CELL*14
+    if y+Hg+CELL*2>BOTTOM: pages.append([]); y=TOP
+    ox=LEFT+CELL*3; oy=y+CELL*0.6+Hg
+    xm,ym=sp['xmax'],sp['ymax']
+    T=lambda u,v:(ox+u/xm*Wg,oy-v/ym*Hg)
+    wline((ox,oy),(ox,oy-Hg*1.06)); arrowhead((ox,oy-Hg*1.06),0,-1)
+    wline((ox,oy),(ox+Wg*1.05,oy)); arrowhead((ox+Wg*1.05,oy),1,0)
+    label(sp['yl'],ox+CELL*0.4,oy-Hg*1.02,24); label(sp['xl'],ox+Wg*1.07,oy+CELL*0.8,24)
+    for t in sp.get('xt',[]):
+        X,_=T(t,0); wline((X,oy-8),(X,oy+8),False,4); label(str(t),X-12,oy+CELL*0.9,22)
+    for t in sp.get('yt',[]):
+        _,Y=T(0,t); wline((ox-8,Y),(ox+8,Y),False,4); label(str(t),ox-CELL*1.4,Y+10,22)
+    labs=[]
+    for name,pts,dash in sp['series']:
+        pts=[p for p in pts if 0<=p[1]<=ym]
+        P=[T(*p) for p in pts]
+        if len(P)>2 and not sp.get('dots'):
+            d='M'+' L'.join(f'{a:.1f} {b:.1f}' for a,b in P)
+            pages[-1].append(('u',d,dash,5))
+        else:
+            for a,b in zip(P,P[1:]): wline(a,b,dash,5)
+        if sp.get('dots'):
+            for X,Y in P: pages[-1].append(('dot',X,Y))
+        if name: labs.append([P[-1][0]+12,P[-1][1]+8,name])
+    labs.sort(key=lambda l:l[1])
+    for i in range(1,len(labs)):
+        if labs[i][1]-labs[i-1][1]<42: labs[i][1]=labs[i-1][1]+42
+    for X,Y,nm in labs: label(nm,X,Y,22)
+    y=oy+CELL*1.8
 first=True
 for sty,text in DOC:
     if sty=='pagebreak': pages.append([]); globals()['y']=TOP; first=True; continue
     if sty=='graph': graph(text); newline(); continue
+    if sty=='plot': plot(text); newline(); continue
     if sty=='pairs':
         xh=STY['p']
         for a,b in text:
@@ -162,8 +195,11 @@ for sty,text in DOC:
         newline(0.4); continue
     if sty=='table':
         xh=STY['p']; rows=text; nc=len(rows[0])
-        cw=[max(width(rw[c],xh) for rw in rows)+CELL*1.2 for c in range(nc)]
         x0=LEFT+CELL; RH=PITCH
+        cw=[max(width(rw[c],xh) for rw in rows)+CELL*1.2 for c in range(nc)]
+        if sum(cw)>RIGHT-x0:
+            xh=xh*(RIGHT-x0-nc*CELL*1.2)/(sum(cw)-nc*CELL*1.2)
+            cw=[max(width(rw[c],xh) for rw in rows)+CELL*1.1 for c in range(nc)]
         if y+RH*(len(rows)+1)>BOTTOM: pages.append([]); globals()['y']=TOP
         top=y-RH*0.72; xs=[x0]
         for w in cw: xs.append(xs[-1]+w)
