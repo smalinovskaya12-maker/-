@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -24,8 +25,15 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 def shortcode_from(link):
     if re.search(r"instagram\.com/share/", link):  # short share link -> follow redirect
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+
         req = urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0"})
-        link = urllib.request.urlopen(req, timeout=30).geturl()
+        try:
+            link = urllib.request.build_opener(NoRedirect).open(req, timeout=30).geturl()
+        except urllib.error.HTTPError as e:  # 3xx: the post URL is in Location
+            link = e.headers.get("Location", link)
     m = re.search(r"instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)", link)
     if m:
         return m.group(1)
